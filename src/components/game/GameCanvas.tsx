@@ -23,9 +23,10 @@ interface GameCanvasProps {
   onExit: () => void;
 }
 
-const GRAVITY = 1200;
-const PLAYER_SPEED = 180;
-const JUMP_FORCE = 450;
+// Smoother physics constants
+const GRAVITY = 1800;
+const PLAYER_SPEED = 220;
+const JUMP_FORCE = 520;
 const GROUND_Y = 472;
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
@@ -33,7 +34,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   onComplete,
   onExit,
 }) => {
-  const canvasRef = useRef<HTMLDivElement>(null);
   const [level, setLevel] = useState<Level | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [gameOver, setGameOver] = useState(false);
@@ -42,11 +42,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const [coinsCollected, setCoinsCollected] = useState(0);
   const [lives, setLives] = useState(3);
 
-  const [player, setPlayer] = useState<PlayerCharacter>({
+  // Use refs for real-time game state to avoid React re-render lag
+  const playerRef = useRef<PlayerCharacter>({
     position: { x: 50, y: GROUND_Y },
     velocity: { x: 0, y: 0 },
-    width: 40,
-    height: 48,
+    width: 48,
+    height: 56,
     isGrounded: true,
     isFacingRight: true,
     isAttacking: false,
@@ -63,11 +64,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     maxAmmo: 10,
   });
 
-  const [dog, setDog] = useState<DogCompanion>({
-    position: { x: 90, y: GROUND_Y + 20 },
+  const dogRef = useRef<DogCompanion>({
+    position: { x: 90, y: GROUND_Y + 24 },
     velocity: { x: 0, y: 0 },
-    width: 36,
-    height: 28,
+    width: 44,
+    height: 32,
     isGrounded: true,
     isFacingRight: true,
     isAttacking: false,
@@ -82,35 +83,44 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     learningProgress: 0,
   });
 
-  const [enemies, setEnemies] = useState<Enemy[]>([]);
-  const [coins, setCoins] = useState<CoinType[]>([]);
-  const { input, resetInput } = useGameInput();
+  const enemiesRef = useRef<Enemy[]>([]);
+  const coinsRef = useRef<CoinType[]>([]);
+  const scoreRef = useRef(0);
+  const coinsCollectedRef = useRef(0);
+  
+  // Force re-render for display
+  const [, forceUpdate] = useState(0);
+  const { input } = useGameInput();
+  const inputRef = useRef(input);
+  inputRef.current = input;
 
   // Initialize level
   useEffect(() => {
     const levelData = getLevelById(levelId);
     if (levelData) {
       setLevel(levelData);
-      setPlayer(prev => ({
-        ...prev,
-        position: { ...levelData.startPosition },
-      }));
-      setEnemies(levelData.enemies.map((e, i) => ({
+      playerRef.current.position = { ...levelData.startPosition };
+      playerRef.current.health = 100;
+      enemiesRef.current = levelData.enemies.map((e, i) => ({
         ...e,
         id: `enemy-${i}`,
         velocity: { x: 0, y: 0 },
         isAlive: true,
-      })));
-      setCoins(levelData.coins.map((c, i) => ({
+      }));
+      coinsRef.current = levelData.coins.map((c, i) => ({
         ...c,
         id: `coin-${i}`,
         isCollected: false,
-      })));
+      }));
+      scoreRef.current = 0;
+      coinsCollectedRef.current = 0;
+      setScore(0);
+      setCoinsCollected(0);
     }
   }, [levelId]);
 
-  // Check collision
-  const checkCollision = useCallback((
+  // Collision check
+  const checkCollision = (
     pos1: Position, w1: number, h1: number,
     pos2: Position, w2: number, h2: number
   ) => {
@@ -120,26 +130,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       pos1.y < pos2.y + h2 &&
       pos1.y + h1 > pos2.y
     );
-  }, []);
+  };
 
-  // Check platform collision
-  const checkPlatformCollision = useCallback((
+  // Platform collision
+  const checkPlatformCollision = (
     pos: Position,
     vel: { x: number; y: number },
     width: number,
-    height: number
+    height: number,
+    levelData: Level
   ): { newPos: Position; isGrounded: boolean } => {
-    if (!level) return { newPos: pos, isGrounded: false };
-
     let newPos = { ...pos };
     let isGrounded = false;
 
-    for (const platform of level.platforms) {
+    for (const platform of levelData.platforms) {
       const onPlatform = 
         newPos.x + width > platform.x &&
         newPos.x < platform.x + platform.width &&
         newPos.y + height >= platform.y &&
-        newPos.y + height <= platform.y + 20 &&
+        newPos.y + height <= platform.y + 24 &&
         vel.y >= 0;
 
       if (onPlatform) {
@@ -150,208 +159,148 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     }
 
     return { newPos, isGrounded };
-  }, [level]);
+  };
 
-  // Game loop
+  // Main game loop - optimized for smooth movement
   const gameLoop = useCallback((deltaTime: number) => {
     if (isPaused || gameOver || victory || !level) return;
 
-    // Update player
-    setPlayer(prev => {
-      let newVelX = 0;
-      let newVelY = prev.velocity.y + GRAVITY * deltaTime;
-      let isWalking = false;
-      let isFacingRight = prev.isFacingRight;
+    const input = inputRef.current;
+    const player = playerRef.current;
+    const dog = dogRef.current;
 
-      // Horizontal movement
-      if (input.left) {
-        newVelX = -PLAYER_SPEED;
-        isFacingRight = false;
-        isWalking = true;
+    // === PLAYER PHYSICS ===
+    let newVelX = 0;
+    let newVelY = player.velocity.y + GRAVITY * deltaTime;
+
+    // Clamp fall speed for smoother landing
+    newVelY = Math.min(newVelY, 800);
+
+    // Horizontal movement - instant response
+    if (input.left) {
+      newVelX = -PLAYER_SPEED;
+      player.isFacingRight = false;
+      player.isWalking = true;
+    } else if (input.right) {
+      newVelX = PLAYER_SPEED;
+      player.isFacingRight = true;
+      player.isWalking = true;
+    } else {
+      player.isWalking = false;
+    }
+
+    // Jump - responsive with variable height
+    if (input.jump) {
+      if (player.isGrounded && !player.isJumping) {
+        newVelY = -JUMP_FORCE;
+        player.isJumping = true;
+        player.isGrounded = false;
+      } else if (player.canDoubleJump && !player.hasDoubleJumped && !player.isGrounded) {
+        newVelY = -JUMP_FORCE * 0.8;
+        player.hasDoubleJumped = true;
       }
-      if (input.right) {
-        newVelX = PLAYER_SPEED;
-        isFacingRight = true;
-        isWalking = true;
-      }
+    }
 
-      // Jump - smooth and responsive
-      let isJumping = prev.isJumping;
-      let hasDoubleJumped = prev.hasDoubleJumped;
-      
-      if (input.jump) {
-        if (prev.isGrounded) {
-          newVelY = -JUMP_FORCE;
-          isJumping = true;
-        } else if (prev.canDoubleJump && !prev.hasDoubleJumped) {
-          newVelY = -JUMP_FORCE * 0.85;
-          hasDoubleJumped = true;
-        }
-      }
+    // Update position directly
+    let newX = player.position.x + newVelX * deltaTime;
+    let newY = player.position.y + newVelY * deltaTime;
 
-      // Update position
-      let newX = prev.position.x + newVelX * deltaTime;
-      let newY = prev.position.y + newVelY * deltaTime;
+    // Bounds
+    newX = Math.max(0, Math.min(newX, 1152));
+    
+    // Platform collision
+    const { newPos, isGrounded } = checkPlatformCollision(
+      { x: newX, y: newY },
+      { x: newVelX, y: newVelY },
+      player.width,
+      player.height,
+      level
+    );
 
-      // Clamp to bounds
-      newX = Math.max(0, Math.min(newX, 1160));
-      newY = Math.min(newY, GROUND_Y);
+    if (isGrounded) {
+      newVelY = 0;
+      player.isJumping = false;
+      player.hasDoubleJumped = false;
+    }
 
-      // Check platform collision
-      const { newPos, isGrounded } = checkPlatformCollision(
-        { x: newX, y: newY },
-        { x: newVelX, y: newVelY },
-        prev.width,
-        prev.height
-      );
+    player.position = newPos;
+    player.velocity = { x: newVelX, y: newVelY };
+    player.isGrounded = isGrounded;
 
-      if (isGrounded) {
-        newVelY = 0;
-        isJumping = false;
-        hasDoubleJumped = false;
-      }
+    // Attack
+    player.attackCooldown = Math.max(0, player.attackCooldown - deltaTime);
+    if (input.attack && player.attackCooldown <= 0) {
+      player.isAttacking = true;
+      player.attackCooldown = 0.35;
+    } else if (player.attackCooldown < 0.2) {
+      player.isAttacking = false;
+    }
 
-      // Attack cooldown
-      let attackCooldown = Math.max(0, prev.attackCooldown - deltaTime);
-      let isAttacking = false;
+    // === DOG AI ===
+    const targetX = player.position.x + (player.isFacingRight ? -60 : 60);
+    const distToPlayer = Math.abs(dog.position.x - targetX);
+    
+    let dogVelX = 0;
+    dog.state = 'idle';
+    
+    if (distToPlayer > 40) {
+      dogVelX = (targetX - dog.position.x) > 0 ? PLAYER_SPEED * 0.75 : -PLAYER_SPEED * 0.75;
+      dog.state = 'following';
+    }
 
-      if (input.attack && attackCooldown <= 0) {
-        isAttacking = true;
-        attackCooldown = 0.4;
-      }
+    // Check for nearby coins
+    const nearestCoin = coinsRef.current.find(c => 
+      !c.isCollected && 
+      Math.abs(c.position.x - dog.position.x) < 120 &&
+      Math.abs(c.position.y - dog.position.y) < 80
+    );
+    
+    if (nearestCoin) {
+      dog.state = 'collecting';
+      dogVelX = (nearestCoin.position.x - dog.position.x) > 0 ? PLAYER_SPEED * 0.9 : -PLAYER_SPEED * 0.9;
+    }
 
-      return {
-        ...prev,
-        position: newPos,
-        velocity: { x: newVelX, y: newVelY },
-        isGrounded,
-        isFacingRight,
-        isWalking: isWalking && isGrounded,
-        isJumping,
-        hasDoubleJumped,
-        isAttacking,
-        attackCooldown,
-      };
-    });
+    dog.position.x = Math.max(0, Math.min(dog.position.x + dogVelX * deltaTime, 1156));
+    dog.isFacingRight = dogVelX >= 0;
+    dog.isWalking = Math.abs(dogVelX) > 10;
 
-    // Update dog AI
-    setDog(prev => {
-      const targetX = player.position.x + (player.isFacingRight ? -50 : 50);
-      const distToPlayer = Math.abs(prev.position.x - targetX);
-      
-      let newVelX = 0;
-      let state: DogCompanion['state'] = 'idle';
-      
-      if (distToPlayer > 30) {
-        newVelX = (targetX - prev.position.x) > 0 ? PLAYER_SPEED * 0.8 : -PLAYER_SPEED * 0.8;
-        state = 'following';
-      }
+    // === ENEMIES ===
+    enemiesRef.current.forEach(enemy => {
+      if (!enemy.isAlive) return;
 
-      // Check for nearby coins
-      const nearestCoin = coins.find(c => 
-        !c.isCollected && 
-        Math.abs(c.position.x - prev.position.x) < 100 &&
-        Math.abs(c.position.y - prev.position.y) < 50
-      );
-      
-      if (nearestCoin) {
-        state = 'collecting';
-        newVelX = (nearestCoin.position.x - prev.position.x) > 0 ? PLAYER_SPEED : -PLAYER_SPEED;
-      }
-
-      const newX = prev.position.x + newVelX * deltaTime;
-
-      return {
-        ...prev,
-        position: { x: Math.max(0, Math.min(newX, 1160)), y: GROUND_Y + 20 },
-        velocity: { x: newVelX, y: 0 },
-        isFacingRight: newVelX >= 0,
-        isWalking: Math.abs(newVelX) > 0,
-        state,
-      };
-    });
-
-    // Update enemies
-    setEnemies(prev => prev.map(enemy => {
-      if (!enemy.isAlive) return enemy;
-
-      let newX = enemy.position.x;
-      let isFacingRight = enemy.isFacingRight;
-
-      // Simple patrol AI
+      // Patrol
       if (enemy.position.x <= enemy.patrolStart) {
-        isFacingRight = true;
+        enemy.isFacingRight = true;
       } else if (enemy.position.x >= enemy.patrolEnd) {
-        isFacingRight = false;
+        enemy.isFacingRight = false;
       }
 
-      newX += (isFacingRight ? 60 : -60) * deltaTime;
+      enemy.position.x += (enemy.isFacingRight ? 50 : -50) * deltaTime;
 
-      // Check for player attack collision
-      if (player.isAttacking) {
-        const attackRange = player.isFacingRight 
-          ? { x: player.position.x + player.width, y: player.position.y, w: 30, h: player.height }
-          : { x: player.position.x - 30, y: player.position.y, w: 30, h: player.height };
+      // Player attack hits enemy
+      if (player.isAttacking && player.attackCooldown > 0.25) {
+        const attackX = player.isFacingRight 
+          ? player.position.x + player.width
+          : player.position.x - 40;
 
         if (checkCollision(
-          { x: attackRange.x, y: attackRange.y },
-          attackRange.w,
-          attackRange.h,
+          { x: attackX, y: player.position.y },
+          40,
+          player.height,
           enemy.position,
           enemy.width,
           enemy.height
         )) {
-          const newHealth = enemy.health - 25;
-          if (newHealth <= 0) {
-            setScore(s => s + 250);
-            return { ...enemy, isAlive: false };
+          enemy.health -= 30;
+          if (enemy.health <= 0) {
+            enemy.isAlive = false;
+            scoreRef.current += 250;
+            setScore(scoreRef.current);
           }
-          return { ...enemy, health: newHealth };
         }
       }
 
-      return {
-        ...enemy,
-        position: { x: newX, y: enemy.position.y },
-        isFacingRight,
-      };
-    }));
-
-    // Collect coins
-    setCoins(prev => prev.map(coin => {
-      if (coin.isCollected) return coin;
-
-      const playerCollides = checkCollision(
-        player.position,
-        player.width,
-        player.height,
-        coin.position,
-        24,
-        24
-      );
-
-      const dogCollides = checkCollision(
-        dog.position,
-        dog.width,
-        dog.height,
-        coin.position,
-        24,
-        24
-      );
-
-      if (playerCollides || dogCollides) {
-        setScore(s => s + coin.value * 10);
-        setCoinsCollected(c => c + 1);
-        return { ...coin, isCollected: true };
-      }
-
-      return coin;
-    }));
-
-    // Check enemy collision with player
-    enemies.forEach(enemy => {
-      if (!enemy.isAlive) return;
-      
+      // Enemy damages player
       if (checkCollision(
         player.position,
         player.width,
@@ -360,36 +309,58 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         enemy.width,
         enemy.height
       )) {
-        setPlayer(prev => {
-          const newHealth = prev.health - 10 * deltaTime;
-          if (newHealth <= 0) {
-            setLives(l => {
-              if (l <= 1) {
-                setGameOver(true);
-              }
-              return l - 1;
-            });
-            return { ...prev, health: prev.maxHealth, position: level.startPosition };
-          }
-          return { ...prev, health: newHealth };
-        });
+        player.health -= 15 * deltaTime;
+        if (player.health <= 0) {
+          setLives(l => {
+            if (l <= 1) {
+              setGameOver(true);
+            } else {
+              player.position = { ...level.startPosition };
+              player.health = 100;
+            }
+            return l - 1;
+          });
+        }
       }
     });
 
-    // Check victory condition
-    const endDist = Math.sqrt(
-      Math.pow(player.position.x - level.endPosition.x, 2) +
-      Math.pow(player.position.y - level.endPosition.y, 2)
+    // === COINS ===
+    coinsRef.current.forEach(coin => {
+      if (coin.isCollected) return;
+
+      const playerCollides = checkCollision(
+        player.position, player.width, player.height,
+        coin.position, 24, 24
+      );
+
+      const dogCollides = checkCollision(
+        dog.position, dog.width, dog.height,
+        coin.position, 24, 24
+      );
+
+      if (playerCollides || dogCollides) {
+        coin.isCollected = true;
+        scoreRef.current += coin.value * 10;
+        coinsCollectedRef.current += 1;
+        setScore(scoreRef.current);
+        setCoinsCollected(coinsCollectedRef.current);
+      }
+    });
+
+    // === VICTORY CHECK ===
+    const endDist = Math.hypot(
+      player.position.x - level.endPosition.x,
+      player.position.y - level.endPosition.y
     );
     
-    if (endDist < 50 && coinsCollected >= level.requiredCoins) {
+    if (endDist < 60 && coinsCollectedRef.current >= level.requiredCoins) {
       setVictory(true);
-      onComplete(score, coinsCollected);
+      onComplete(scoreRef.current, coinsCollectedRef.current);
     }
-  }, [
-    isPaused, gameOver, victory, level, input, player, dog, coins, enemies,
-    checkCollision, checkPlatformCollision, coinsCollected, score, onComplete
-  ]);
+
+    // Force re-render for smooth display
+    forceUpdate(n => n + 1);
+  }, [isPaused, gameOver, victory, level, onComplete]);
 
   useGameLoop(gameLoop, !isPaused && !gameOver && !victory);
 
@@ -411,11 +382,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     );
   }
 
+  const player = playerRef.current;
+  const dog = dogRef.current;
+
   return (
     <div 
-      ref={canvasRef}
       className={`relative w-full h-full overflow-hidden ${getWorldBackground()}`}
-      style={{ minHeight: '600px' }}
+      style={{ minHeight: '600px', imageRendering: 'pixelated' }}
     >
       {/* Scanlines overlay */}
       <div className="absolute inset-0 scanlines pointer-events-none z-40" />
@@ -440,7 +413,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       ))}
 
       {/* Coins */}
-      {coins.map(coin => (
+      {coinsRef.current.map(coin => (
         <Coin
           key={coin.id}
           x={coin.position.x}
@@ -464,7 +437,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       </div>
 
       {/* Enemies */}
-      {enemies.filter(e => e.isAlive).map(enemy => (
+      {enemiesRef.current.filter(e => e.isAlive).map(enemy => (
         <PixelEnemy
           key={enemy.id}
           x={enemy.position.x}
@@ -491,7 +464,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         y={player.position.y}
         isFacingRight={player.isFacingRight}
         isWalking={player.isWalking}
-        isJumping={player.isJumping}
+        isJumping={!player.isGrounded}
         isAttacking={player.isAttacking}
         isShooting={player.isShooting}
         health={player.health}
