@@ -4,12 +4,17 @@ import { LoginScreen } from '@/components/screens/LoginScreen';
 import { MainMenu } from '@/components/screens/MainMenu';
 import { LevelSelect } from '@/components/screens/LevelSelect';
 import { GameCanvas } from '@/components/game/GameCanvas';
+import { MultiplayerLobby } from '@/components/screens/MultiplayerLobby';
+import { MultiplayerBattle } from '@/components/game/MultiplayerBattle';
+import { toast } from 'sonner';
 
-type Screen = 'login' | 'menu' | 'levelSelect' | 'game' | 'multiplayer';
+type Screen = 'login' | 'menu' | 'levelSelect' | 'game' | 'multiplayer' | 'battle';
 
 const Index = () => {
   const [currentScreen, setCurrentScreen] = useState<Screen>('login');
   const [selectedLevel, setSelectedLevel] = useState<number | null>(null);
+  const [battleRoomId, setBattleRoomId] = useState<string | null>(null);
+  const [isHostPlayer, setIsHostPlayer] = useState(false);
   
   const {
     player,
@@ -47,6 +52,30 @@ const Index = () => {
     setCurrentScreen('levelSelect');
   };
 
+  const handleStartBattle = (roomId: string, isHost: boolean) => {
+    setBattleRoomId(roomId);
+    setIsHostPlayer(isHost);
+    setCurrentScreen('battle');
+  };
+
+  const handleBattleWin = () => {
+    toast.success('You won the battle!');
+    addCoins(500);
+    setBattleRoomId(null);
+    setCurrentScreen('multiplayer');
+  };
+
+  const handleBattleLose = () => {
+    toast.error('You lost the battle!');
+    setBattleRoomId(null);
+    setCurrentScreen('multiplayer');
+  };
+
+  const handleExitBattle = () => {
+    setBattleRoomId(null);
+    setCurrentScreen('multiplayer');
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {currentScreen === 'login' && (
@@ -78,14 +107,23 @@ const Index = () => {
         />
       )}
 
-      {currentScreen === 'multiplayer' && (
-        <div className="min-h-screen bg-background flex items-center justify-center">
-          <div className="pixel-panel p-8 text-center animate-pixel-fade">
-            <h2 className="text-xl font-pixel text-primary mb-4">MULTIPLAYER</h2>
-            <p className="text-sm font-retro text-muted-foreground mb-6">Coming soon! Battle your friends online.</p>
-            <button onClick={() => setCurrentScreen('menu')} className="pixel-button">BACK</button>
-          </div>
-        </div>
+      {currentScreen === 'multiplayer' && isLoggedIn && (
+        <MultiplayerLobby
+          player={player}
+          onStartBattle={handleStartBattle}
+          onBack={() => setCurrentScreen('menu')}
+        />
+      )}
+
+      {currentScreen === 'battle' && battleRoomId && isLoggedIn && (
+        <MultiplayerBattle
+          roomId={battleRoomId}
+          player={player}
+          isHost={isHostPlayer}
+          onExit={handleExitBattle}
+          onWin={handleBattleWin}
+          onLose={handleBattleLose}
+        />
       )}
     </div>
   );
