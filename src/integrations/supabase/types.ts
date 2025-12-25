@@ -14,7 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      game_rooms: {
+        Row: {
+          created_at: string
+          guest_health: number
+          guest_id: string | null
+          guest_position: Json | null
+          guest_ready: boolean
+          guest_username: string | null
+          host_health: number
+          host_id: string
+          host_position: Json | null
+          host_ready: boolean
+          host_username: string
+          id: string
+          status: string
+          updated_at: string
+          winner_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          guest_health?: number
+          guest_id?: string | null
+          guest_position?: Json | null
+          guest_ready?: boolean
+          guest_username?: string | null
+          host_health?: number
+          host_id: string
+          host_position?: Json | null
+          host_ready?: boolean
+          host_username: string
+          id?: string
+          status?: string
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          guest_health?: number
+          guest_id?: string | null
+          guest_position?: Json | null
+          guest_ready?: boolean
+          guest_username?: string | null
+          host_health?: number
+          host_id?: string
+          host_position?: Json | null
+          host_ready?: boolean
+          host_username?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
