@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, forwardRef } from 'react';
 import { Player } from '@/types/game';
 
 interface MainMenuProps {
@@ -8,12 +8,12 @@ interface MainMenuProps {
   onLogout: () => void;
 }
 
-export const MainMenu: React.FC<MainMenuProps> = ({
+export const MainMenu = forwardRef<HTMLDivElement, MainMenuProps>(({
   player,
   onSoloMode,
   onMultiplayerMode,
   onLogout,
-}) => {
+}, ref) => {
   const [showStory, setShowStory] = useState(false);
 
   const completedCount = player.completedLevels.length;
@@ -190,4 +190,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       )}
     </div>
   );
-};
+});
+
+MainMenu.displayName = 'MainMenu';

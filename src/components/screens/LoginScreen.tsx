@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, forwardRef } from 'react';
 
 interface LoginScreenProps {
   onLogin: (username: string) => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
+export const LoginScreen = forwardRef<HTMLDivElement, LoginScreenProps>(({ onLogin }, ref) => {
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
   const [isAnimating, setIsAnimating] = useState(false);
@@ -141,4 +141,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
       </div>
     </div>
   );
-};
+});
+
+LoginScreen.displayName = 'LoginScreen';
