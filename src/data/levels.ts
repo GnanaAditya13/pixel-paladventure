@@ -1,6 +1,6 @@
 import { World, Level, Platform, EnemyType } from '@/types/game';
 
-// Helper to create a basic level structure
+// Helper to create a basic level structure with reachable platforms
 const createLevel = (
   id: number,
   world: number,
@@ -22,47 +22,75 @@ const createLevel = (
     type: worldTheme as Platform['type'],
   });
   
-  // Generate varied platforms based on difficulty
-  const platformCount = 4 + difficulty * 2;
+  // Generate reachable stepped platforms (max jump height ~100px)
+  const platformCount = 3 + difficulty;
+  const maxJumpHeight = 80; // Platforms must be reachable with a jump
+  let currentY = 480; // Start near ground
+  
   for (let i = 0; i < platformCount; i++) {
-    const isMoving = difficulty > 2 && Math.random() > 0.7;
+    const xPos = 120 + (i * (900 / platformCount));
+    // Each platform is at most maxJumpHeight higher than ground or previous stepping stone
+    const stepHeight = Math.min(maxJumpHeight, 40 + (i * 20));
+    currentY = 520 - stepHeight - (i * 40);
+    currentY = Math.max(200, currentY); // Don't go too high
+    
+    const isMoving = difficulty > 3 && Math.random() > 0.6;
+    const platformWidth = 120 - (difficulty * 10); // Smaller platforms = harder
+    
     platforms.push({
-      x: 100 + (i * (900 / platformCount)),
-      y: 400 - (Math.random() * 200),
-      width: 80 + Math.random() * 80,
+      x: xPos,
+      y: currentY,
+      width: Math.max(60, platformWidth),
       height: 24,
       type: worldTheme as Platform['type'],
       isMoving,
-      moveRange: isMoving ? 50 + Math.random() * 50 : undefined,
-      moveSpeed: isMoving ? 30 + Math.random() * 30 : undefined,
+      moveRange: isMoving ? 30 + difficulty * 10 : undefined,
+      moveSpeed: isMoving ? 20 + difficulty * 10 : undefined,
     });
+    
+    // Add intermediate stepping platforms for higher ones
+    if (currentY < 350 && i > 0) {
+      platforms.push({
+        x: xPos - 80,
+        y: currentY + 60,
+        width: 70,
+        height: 20,
+        type: worldTheme as Platform['type'],
+      });
+    }
   }
   
-  // Generate enemies
+  // Generate enemies with progressive stats
+  const baseHealth = 20 + (world - 1) * 20;
+  const baseDamage = 5 + (world - 1) * 5 + difficulty * 2;
+  
   const enemies = enemyTypes.map((type, index) => ({
     type,
-    position: { x: 300 + index * 200, y: 480 },
-    width: type === 'boss' ? 80 : 40,
-    height: type === 'boss' ? 80 : 40,
-    health: type === 'boss' ? 200 : 30 + difficulty * 10,
-    maxHealth: type === 'boss' ? 200 : 30 + difficulty * 10,
-    damage: 10 + difficulty * 5,
+    position: { x: 250 + index * 180, y: 480 },
+    width: type === 'boss' ? 80 : 48,
+    height: type === 'boss' ? 80 : 56,
+    health: type === 'boss' ? 150 + difficulty * 50 : baseHealth + difficulty * 10,
+    maxHealth: type === 'boss' ? 150 + difficulty * 50 : baseHealth + difficulty * 10,
+    damage: type === 'boss' ? baseDamage * 3 : baseDamage,
     isFacingRight: Math.random() > 0.5,
     isAttacking: false,
-    patrolStart: 200 + index * 200,
-    patrolEnd: 400 + index * 200,
-    detectionRange: 150,
-    attackRange: 50,
+    patrolStart: 150 + index * 180,
+    patrolEnd: 350 + index * 180,
+    detectionRange: 120 + difficulty * 20,
+    attackRange: 40 + difficulty * 5,
   }));
   
-  // Generate coins
-  const coins = Array.from({ length: coinCount }, (_, i) => ({
-    position: { 
-      x: 100 + (i * (1000 / coinCount)), 
-      y: 350 - (Math.random() * 150) 
-    },
-    value: 10,
-  }));
+  // Generate coins on reachable platforms
+  const coins = platforms.slice(1).flatMap((platform, i) => {
+    const coinsOnPlatform = Math.min(3, Math.ceil(coinCount / platformCount));
+    return Array.from({ length: coinsOnPlatform }, (_, j) => ({
+      position: { 
+        x: platform.x + 20 + (j * 30), 
+        y: platform.y - 30 
+      },
+      value: 10 + world * 5,
+    }));
+  }).slice(0, coinCount);
   
   return {
     id,
@@ -76,8 +104,8 @@ const createLevel = (
     startPosition: { x: 50, y: 450 },
     endPosition: { x: 1100, y: 480 },
     background: `world-${world}-bg`,
-    requiredCoins: Math.floor(coinCount * 0.5),
-    timeLimit: 120 + (10 - difficulty) * 20,
+    requiredCoins: Math.floor(coinCount * 0.4),
+    timeLimit: 180 - difficulty * 15,
   };
 };
 
