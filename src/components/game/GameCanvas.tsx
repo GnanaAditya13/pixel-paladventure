@@ -21,6 +21,7 @@ interface GameCanvasProps {
   levelId: number;
   onComplete: (score: number, coins: number) => void;
   onExit: () => void;
+  onNextLevel?: () => void;
 }
 
 // Smoother physics constants
@@ -33,6 +34,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   levelId,
   onComplete,
   onExit,
+  onNextLevel,
 }) => {
   const [level, setLevel] = useState<Level | null>(null);
   const [isPaused, setIsPaused] = useState(false);
@@ -504,29 +506,149 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       {/* Game Over */}
       {gameOver && (
-        <div className="absolute inset-0 bg-background/90 flex items-center justify-center z-50">
-          <div className="pixel-panel p-8 text-center animate-pixel-fade">
-            <h2 className="text-3xl font-pixel text-destructive mb-4">GAME OVER</h2>
-            <p className="text-lg font-retro text-muted-foreground mb-6">Score: {score}</p>
-            <button onClick={onExit} className="pixel-button">
-              BACK TO MENU
-            </button>
+        <div className="absolute inset-0 bg-black/95 flex items-center justify-center z-50">
+          <div className="text-center animate-pixel-fade">
+            {/* Retro border frame */}
+            <div className="relative pixel-panel p-10 border-8 border-destructive">
+              {/* Corner decorations */}
+              <div className="absolute -top-3 -left-3 w-6 h-6 bg-destructive" />
+              <div className="absolute -top-3 -right-3 w-6 h-6 bg-destructive" />
+              <div className="absolute -bottom-3 -left-3 w-6 h-6 bg-destructive" />
+              <div className="absolute -bottom-3 -right-3 w-6 h-6 bg-destructive" />
+              
+              {/* Skull icon */}
+              <div className="mb-6 flex justify-center">
+                <svg width="64" height="64" viewBox="0 0 64 64" className="animate-bounce-small">
+                  <ellipse cx="32" cy="32" rx="28" ry="30" fill="#e5e5e5"/>
+                  <ellipse cx="20" cy="28" rx="8" ry="10" fill="#1a1a1a"/>
+                  <ellipse cx="44" cy="28" rx="8" ry="10" fill="#1a1a1a"/>
+                  <polygon points="32,36 28,48 36,48" fill="#1a1a1a"/>
+                  <rect x="18" y="50" width="28" height="6" fill="#1a1a1a"/>
+                  <rect x="20" y="50" width="4" height="4" fill="#e5e5e5"/>
+                  <rect x="26" y="50" width="4" height="4" fill="#e5e5e5"/>
+                  <rect x="34" y="50" width="4" height="4" fill="#e5e5e5"/>
+                  <rect x="40" y="50" width="4" height="4" fill="#e5e5e5"/>
+                </svg>
+              </div>
+              
+              <h2 className="text-4xl font-pixel text-destructive mb-2 animate-pulse" style={{ textShadow: '4px 4px 0 #000' }}>
+                GAME OVER
+              </h2>
+              <div className="text-lg font-pixel text-muted-foreground mb-8">
+                You have been defeated!
+              </div>
+              
+              <div className="pixel-panel p-4 mb-8 inline-block">
+                <div className="text-2xl font-pixel text-secondary mb-2">SCORE</div>
+                <div className="text-4xl font-pixel text-foreground">{score.toLocaleString()}</div>
+              </div>
+              
+              <div className="flex flex-col gap-4">
+                <button 
+                  onClick={() => window.location.reload()} 
+                  className="pixel-button-secondary text-sm py-4 px-8"
+                >
+                  ⟳ TRY AGAIN
+                </button>
+                <button onClick={onExit} className="pixel-button-danger text-sm py-3 px-8">
+                  ✕ MAIN MENU
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Victory */}
+      {/* Level Complete Victory Screen */}
       {victory && (
-        <div className="absolute inset-0 bg-background/90 flex items-center justify-center z-50">
-          <div className="pixel-panel p-8 text-center animate-pixel-fade">
-            <h2 className="text-3xl font-pixel text-primary mb-4">VICTORY!</h2>
-            <div className="space-y-2 mb-6">
-              <p className="text-lg font-retro text-foreground">Score: {score}</p>
-              <p className="text-lg font-retro text-coin">Coins: {coinsCollected}</p>
+        <div className="absolute inset-0 bg-black/90 flex items-center justify-center z-50">
+          <div className="text-center animate-pixel-fade max-w-lg">
+            {/* Celebration frame */}
+            <div className="relative pixel-panel p-10 border-8 border-primary">
+              {/* Corner stars */}
+              <div className="absolute -top-4 -left-4 text-3xl animate-bounce-small" style={{ animationDelay: '0ms' }}>⭐</div>
+              <div className="absolute -top-4 -right-4 text-3xl animate-bounce-small" style={{ animationDelay: '100ms' }}>⭐</div>
+              <div className="absolute -bottom-4 -left-4 text-3xl animate-bounce-small" style={{ animationDelay: '200ms' }}>⭐</div>
+              <div className="absolute -bottom-4 -right-4 text-3xl animate-bounce-small" style={{ animationDelay: '300ms' }}>⭐</div>
+              
+              {/* Trophy icon */}
+              <div className="mb-4 flex justify-center">
+                <svg width="80" height="80" viewBox="0 0 80 80" className="animate-float">
+                  {/* Trophy cup */}
+                  <rect x="20" y="8" width="40" height="8" fill="#fbbf24"/>
+                  <rect x="16" y="16" width="48" height="32" fill="#fbbf24" rx="4"/>
+                  <rect x="20" y="20" width="40" height="24" fill="#f59e0b"/>
+                  {/* Handles */}
+                  <rect x="4" y="18" width="14" height="6" fill="#fbbf24"/>
+                  <rect x="4" y="24" width="6" height="16" fill="#fbbf24"/>
+                  <rect x="4" y="38" width="14" height="6" fill="#fbbf24"/>
+                  <rect x="62" y="18" width="14" height="6" fill="#fbbf24"/>
+                  <rect x="70" y="24" width="6" height="16" fill="#fbbf24"/>
+                  <rect x="62" y="38" width="14" height="6" fill="#fbbf24"/>
+                  {/* Base */}
+                  <rect x="28" y="48" width="24" height="8" fill="#d97706"/>
+                  <rect x="24" y="56" width="32" height="6" fill="#b45309"/>
+                  <rect x="20" y="62" width="40" height="8" fill="#92400e"/>
+                  {/* Star */}
+                  <polygon points="40,24 44,34 54,34 46,40 50,52 40,44 30,52 34,40 26,34 36,34" fill="#fff"/>
+                </svg>
+              </div>
+              
+              <h2 className="text-3xl font-pixel text-primary mb-2" style={{ textShadow: '4px 4px 0 #000' }}>
+                LEVEL COMPLETE!
+              </h2>
+              <div className="text-xl font-pixel text-secondary mb-6">
+                Level {levelId}
+              </div>
+              
+              {/* Stats */}
+              <div className="grid grid-cols-2 gap-4 mb-8">
+                <div className="pixel-panel p-4">
+                  <div className="text-sm font-pixel text-muted-foreground mb-1">SCORE</div>
+                  <div className="text-2xl font-pixel text-foreground">{score.toLocaleString()}</div>
+                </div>
+                <div className="pixel-panel p-4">
+                  <div className="text-sm font-pixel text-muted-foreground mb-1">COINS</div>
+                  <div className="text-2xl font-pixel text-secondary flex items-center justify-center gap-2">
+                    <span className="text-3xl">🪙</span> {coinsCollected}
+                  </div>
+                </div>
+              </div>
+              
+              {/* Star rating */}
+              <div className="mb-8 flex justify-center gap-2">
+                {[1, 2, 3].map((star) => (
+                  <span 
+                    key={star} 
+                    className={`text-4xl ${score >= star * 500 ? 'text-secondary animate-bounce-small' : 'text-muted'}`}
+                    style={{ animationDelay: `${star * 100}ms` }}
+                  >
+                    ★
+                  </span>
+                ))}
+              </div>
+              
+              {/* Action buttons */}
+              <div className="flex flex-col gap-4">
+                {onNextLevel && levelId < 30 && (
+                  <button 
+                    onClick={onNextLevel} 
+                    className="pixel-button text-sm py-4 px-8 flex items-center justify-center gap-3"
+                  >
+                    NEXT LEVEL →
+                  </button>
+                )}
+                <button 
+                  onClick={() => window.location.reload()} 
+                  className="pixel-button-secondary text-xs py-3 px-6"
+                >
+                  ⟳ REPLAY
+                </button>
+                <button onClick={onExit} className="pixel-button-danger text-xs py-3 px-6">
+                  ✕ MAIN MENU
+                </button>
+              </div>
             </div>
-            <button onClick={onExit} className="pixel-button">
-              CONTINUE
-            </button>
           </div>
         </div>
       )}

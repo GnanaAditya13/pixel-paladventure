@@ -47,6 +47,12 @@ const Index = () => {
     }
   };
 
+  const handleNextLevel = () => {
+    if (selectedLevel && selectedLevel < 30) {
+      setSelectedLevel(selectedLevel + 1);
+    }
+  };
+
   const handleExitGame = () => {
     setSelectedLevel(null);
     setCurrentScreen('levelSelect');
@@ -104,6 +110,7 @@ const Index = () => {
           levelId={selectedLevel}
           onComplete={handleGameComplete}
           onExit={handleExitGame}
+          onNextLevel={handleNextLevel}
         />
       )}
 
