@@ -251,30 +251,62 @@
   }
 
   .world-1-bg {
-    background: linear-gradient(180deg, hsl(var(--sky-top)) 0%, hsl(var(--sky-bottom)) 100%);
+    background: 
+      linear-gradient(180deg, 
+        hsl(200 70% 55%) 0%, 
+        hsl(195 65% 70%) 40%,
+        hsl(190 60% 80%) 70%,
+        hsl(120 40% 50%) 85%,
+        hsl(120 50% 35%) 100%
+      );
   }
 
   .world-2-bg {
-    background: linear-gradient(180deg, hsl(25 60% 50%) 0%, hsl(35 70% 60%) 100%);
+    background: 
+      linear-gradient(180deg, 
+        hsl(25 80% 55%) 0%, 
+        hsl(35 75% 65%) 30%,
+        hsl(40 85% 75%) 60%,
+        hsl(35 60% 50%) 85%,
+        hsl(30 50% 35%) 100%
+      );
   }
 
   .world-3-bg {
-    background: linear-gradient(180deg, hsl(260 40% 30%) 0%, hsl(280 50% 40%) 100%);
+    background: 
+      linear-gradient(180deg, 
+        hsl(260 50% 20%) 0%, 
+        hsl(270 45% 35%) 30%,
+        hsl(280 55% 45%) 60%,
+        hsl(275 40% 30%) 85%,
+        hsl(265 35% 20%) 100%
+      );
   }
 
+  /* Classic game CRT/scanline effects */
   .scanlines {
     pointer-events: none;
     background: repeating-linear-gradient(
       0deg,
       transparent,
       transparent 2px,
-      rgba(0, 0, 0, 0.1) 2px,
-      rgba(0, 0, 0, 0.1) 4px
+      rgba(0, 0, 0, 0.15) 2px,
+      rgba(0, 0, 0, 0.15) 4px
     );
   }
 
   .crt-effect {
     animation: crt-flicker 0.15s infinite;
+    box-shadow: inset 0 0 100px rgba(0, 150, 255, 0.1);
+  }
+
+  /* Classic pixel art borders */
+  .retro-border {
+    border: 4px solid hsl(var(--foreground));
+    box-shadow: 
+      inset 4px 4px 0 hsl(var(--foreground) / 0.3),
+      inset -4px -4px 0 hsl(var(--foreground) / 0.1),
+      8px 8px 0 hsl(220 30% 5%);
   }
 }
 
