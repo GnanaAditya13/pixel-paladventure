@@ -250,37 +250,77 @@
     background: linear-gradient(180deg, hsl(200 80% 65%) 0%, hsl(var(--energy)) 50%, hsl(200 80% 40%) 100%);
   }
 
+  /* Dan the Man style world backgrounds - more vibrant and detailed */
   .world-1-bg {
     background: 
       linear-gradient(180deg, 
-        hsl(200 70% 55%) 0%, 
-        hsl(195 65% 70%) 40%,
-        hsl(190 60% 80%) 70%,
-        hsl(120 40% 50%) 85%,
-        hsl(120 50% 35%) 100%
+        hsl(200 85% 60%) 0%, 
+        hsl(195 80% 70%) 20%,
+        hsl(45 90% 85%) 40%,
+        hsl(120 60% 45%) 75%,
+        hsl(120 70% 30%) 100%
       );
+    position: relative;
+  }
+
+  .world-1-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: 
+      radial-gradient(ellipse 100px 40px at 15% 20%, rgba(255,255,255,0.4) 0%, transparent 60%),
+      radial-gradient(ellipse 80px 30px at 75% 15%, rgba(255,255,255,0.3) 0%, transparent 60%),
+      radial-gradient(ellipse 60px 25px at 45% 25%, rgba(255,255,255,0.35) 0%, transparent 60%);
+    pointer-events: none;
   }
 
   .world-2-bg {
     background: 
       linear-gradient(180deg, 
-        hsl(25 80% 55%) 0%, 
-        hsl(35 75% 65%) 30%,
-        hsl(40 85% 75%) 60%,
-        hsl(35 60% 50%) 85%,
-        hsl(30 50% 35%) 100%
+        hsl(25 90% 60%) 0%, 
+        hsl(35 85% 70%) 20%,
+        hsl(40 95% 80%) 40%,
+        hsl(35 70% 55%) 75%,
+        hsl(25 60% 40%) 100%
       );
+    position: relative;
+  }
+
+  .world-2-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: 
+      radial-gradient(circle 3px at 10% 80%, rgba(210,180,140,0.8) 0%, transparent 100%),
+      radial-gradient(circle 2px at 30% 85%, rgba(210,180,140,0.6) 0%, transparent 100%),
+      radial-gradient(circle 4px at 60% 75%, rgba(210,180,140,0.7) 0%, transparent 100%),
+      radial-gradient(circle 2px at 80% 82%, rgba(210,180,140,0.5) 0%, transparent 100%);
+    pointer-events: none;
   }
 
   .world-3-bg {
     background: 
       linear-gradient(180deg, 
-        hsl(260 50% 20%) 0%, 
-        hsl(270 45% 35%) 30%,
-        hsl(280 55% 45%) 60%,
-        hsl(275 40% 30%) 85%,
-        hsl(265 35% 20%) 100%
+        hsl(260 60% 15%) 0%, 
+        hsl(270 55% 25%) 20%,
+        hsl(280 65% 35%) 50%,
+        hsl(275 50% 25%) 75%,
+        hsl(265 45% 15%) 100%
       );
+    position: relative;
+  }
+
+  .world-3-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: 
+      radial-gradient(circle 2px at 5% 10%, rgba(200,150,255,0.6) 0%, transparent 100%),
+      radial-gradient(circle 1px at 15% 25%, rgba(200,150,255,0.4) 0%, transparent 100%),
+      radial-gradient(circle 2px at 85% 15%, rgba(200,150,255,0.5) 0%, transparent 100%),
+      radial-gradient(circle 1px at 70% 30%, rgba(200,150,255,0.3) 0%, transparent 100%),
+      radial-gradient(circle 2px at 45% 8%, rgba(200,150,255,0.4) 0%, transparent 100%);
+    pointer-events: none;
   }
 
   /* Classic game CRT/scanline effects */
@@ -452,4 +492,68 @@
 
 .animate-shake {
   animation: shake 0.3s ease-in-out;
+}
+
+/* Dan the Man inspired game elements */
+.game-container {
+  position: relative;
+  overflow: hidden;
+  image-rendering: pixelated;
+}
+
+/* Enhanced shadow for game elements */
+.game-shadow {
+  filter: drop-shadow(3px 3px 0px rgba(0,0,0,0.5));
+}
+
+/* Parallax layer styling */
+.parallax-bg {
+  position: absolute;
+  width: 200%;
+  height: 100%;
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+
+/* Game UI panels */
+.game-panel {
+  background: linear-gradient(180deg, 
+    hsl(var(--card)) 0%, 
+    hsl(220 25% 10%) 100%
+  );
+  border: 4px solid hsl(var(--border));
+  box-shadow: 
+    inset 0 2px 0 hsl(220 25% 25%),
+    4px 4px 0 hsl(220 30% 5%),
+    0 0 20px rgba(0,0,0,0.5);
+}
+
+/* Glowing effects for collectibles */
+.glow-coin {
+  filter: drop-shadow(0 0 8px hsl(45 100% 50% / 0.8));
+}
+
+.glow-power {
+  filter: drop-shadow(0 0 12px hsl(280 75% 60% / 0.8));
+}
+
+/* Hit flash effect */
+@keyframes hit-flash {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(3) saturate(0); }
+}
+
+.animate-hit {
+  animation: hit-flash 0.1s ease-out;
+}
+
+/* Level complete celebration */
+@keyframes celebrate {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.1) rotate(-5deg); }
+  75% { transform: scale(1.1) rotate(5deg); }
+}
+
+.animate-celebrate {
+  animation: celebrate 0.5s ease-in-out infinite;
 }

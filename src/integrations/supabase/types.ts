@@ -68,6 +68,57 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          coins: number
+          completed_levels: number[]
+          created_at: string
+          energy: number
+          health: number
+          high_scores: Json
+          id: string
+          level: number
+          max_energy: number
+          max_health: number
+          unlocked_levels: number[]
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          coins?: number
+          completed_levels?: number[]
+          created_at?: string
+          energy?: number
+          health?: number
+          high_scores?: Json
+          id?: string
+          level?: number
+          max_energy?: number
+          max_health?: number
+          unlocked_levels?: number[]
+          updated_at?: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          coins?: number
+          completed_levels?: number[]
+          created_at?: string
+          energy?: number
+          health?: number
+          high_scores?: Json
+          id?: string
+          level?: number
+          max_energy?: number
+          max_health?: number
+          unlocked_levels?: number[]
+          updated_at?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useGameState } from '@/hooks/useGameState';
 import { LoginScreen } from '@/components/screens/LoginScreen';
 import { MainMenu } from '@/components/screens/MainMenu';
@@ -15,6 +15,7 @@ const Index = () => {
   const [selectedLevel, setSelectedLevel] = useState<number | null>(null);
   const [battleRoomId, setBattleRoomId] = useState<string | null>(null);
   const [isHostPlayer, setIsHostPlayer] = useState(false);
+  const [gameKey, setGameKey] = useState(0); // Key to force remount GameCanvas
   
   const {
     player,
@@ -37,6 +38,7 @@ const Index = () => {
 
   const handleSelectLevel = (levelId: number) => {
     setSelectedLevel(levelId);
+    setGameKey(prev => prev + 1); // Force new game instance
     setCurrentScreen('game');
   };
 
@@ -49,7 +51,9 @@ const Index = () => {
 
   const handleNextLevel = () => {
     if (selectedLevel && selectedLevel < 30) {
-      setSelectedLevel(selectedLevel + 1);
+      const nextLevel = selectedLevel + 1;
+      setSelectedLevel(nextLevel);
+      setGameKey(prev => prev + 1); // Force remount with new level
     }
   };
 
@@ -107,6 +111,7 @@ const Index = () => {
       
       {currentScreen === 'game' && selectedLevel && (
         <GameCanvas
+          key={gameKey}
           levelId={selectedLevel}
           onComplete={handleGameComplete}
           onExit={handleExitGame}
