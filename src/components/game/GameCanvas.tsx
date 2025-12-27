@@ -48,8 +48,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const playerRef = useRef<PlayerCharacter>({
     position: { x: 50, y: GROUND_Y },
     velocity: { x: 0, y: 0 },
-    width: 48,
-    height: 56,
+    width: 52,
+    height: 64,
     isGrounded: true,
     isFacingRight: true,
     isAttacking: false,
