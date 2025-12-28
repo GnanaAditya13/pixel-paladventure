@@ -24,103 +24,133 @@ export const PixelEnemy: React.FC<PixelEnemyProps> = ({
   const isBoss = type === 'boss';
   const size = isBoss ? 80 : 48;
   
-  const walkFrame = Math.floor(Date.now() / 150) % 4;
-  const bounceFrame = Math.floor(Date.now() / 200) % 2;
-  const floatY = Math.sin(Date.now() / 300) * 3;
+  const walkFrame = Math.floor(Date.now() / 120) % 4;
+  const bounceFrame = Math.floor(Date.now() / 180) % 2;
+  const floatY = Math.sin(Date.now() / 250) * 4;
 
-  // Aggressive eye glow effect
-  const glowPulse = Math.sin(Date.now() / 100) * 0.3 + 0.7;
+  // Intense eye glow effect
+  const glowPulse = Math.sin(Date.now() / 60) * 0.4 + 0.8;
+  const threatPulse = Math.sin(Date.now() / 80) * 0.2 + 0.9;
 
   const renderSlime = () => (
-    <svg width="48" height="44" viewBox="0 0 48 44">
-      {/* Dripping effect */}
-      <ellipse cx="12" cy="40" rx="3" ry="4" fill="#15803d" opacity="0.6" />
-      <ellipse cx="36" cy="42" rx="2" ry="3" fill="#15803d" opacity="0.5" />
+    <svg width="56" height="52" viewBox="0 0 56 52" style={{ filter: 'drop-shadow(0 0 8px rgba(34, 197, 94, 0.5))' }}>
+      {/* Toxic drips */}
+      <ellipse cx="14" cy="48" rx="4" ry="5" fill="#15803d" opacity="0.7">
+        <animate attributeName="cy" values="48;52;48" dur="0.8s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse cx="42" cy="50" rx="3" ry="4" fill="#15803d" opacity="0.6">
+        <animate attributeName="cy" values="50;54;50" dur="1s" repeatCount="indefinite"/>
+      </ellipse>
       
       {/* Shadow */}
-      <ellipse cx="24" cy="42" rx="18" ry="5" fill="rgba(0,0,0,0.4)" />
+      <ellipse cx="28" cy="50" rx="22" ry="6" fill="rgba(0,0,0,0.5)" />
       
-      {/* Body - toxic appearance */}
-      <g style={{ transform: `translateY(${bounceFrame * 3}px) scaleY(${bounceFrame === 0 ? 1 : 0.85}) scaleX(${bounceFrame === 0 ? 1 : 1.15})`, transformOrigin: '24px 38px' }}>
-        {/* Main body with toxic pattern */}
-        <ellipse cx="24" cy="26" rx="20" ry="16" fill="#15803d"/>
-        <ellipse cx="24" cy="24" rx="16" ry="12" fill="#22c55e"/>
-        <ellipse cx="20" cy="22" rx="8" ry="6" fill="#4ade80" opacity="0.5"/>
+      {/* Body with pulsing effect */}
+      <g style={{ transform: `translateY(${bounceFrame * 4}px) scaleY(${bounceFrame === 0 ? 1 : 0.8}) scaleX(${bounceFrame === 0 ? 1 : 1.2})`, transformOrigin: '28px 44px' }}>
+        {/* Toxic core glow */}
+        <ellipse cx="28" cy="28" rx="24" ry="20" fill="#166534" style={{ opacity: threatPulse }}/>
+        <ellipse cx="28" cy="26" rx="20" ry="16" fill="#22c55e"/>
+        <ellipse cx="24" cy="22" rx="10" ry="8" fill="#4ade80" opacity="0.6"/>
         
-        {/* Toxic bubbles */}
-        <circle cx="32" cy="28" r="3" fill="#86efac" opacity="0.7" />
-        <circle cx="14" cy="30" r="2" fill="#86efac" opacity="0.5" />
+        {/* Bubbling toxic surface */}
+        <circle cx="38" cy="30" r="4" fill="#86efac" opacity="0.8">
+          <animate attributeName="r" values="3;5;3" dur="0.5s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="18" cy="34" r="3" fill="#86efac" opacity="0.6">
+          <animate attributeName="r" values="2;4;2" dur="0.7s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="30" cy="38" r="2" fill="#bbf7d0" opacity="0.7"/>
         
-        {/* Angry eyes */}
-        <ellipse cx="17" cy="20" rx="6" ry="7" fill="#fff"/>
-        <ellipse cx="31" cy="20" rx="6" ry="7" fill="#fff"/>
+        {/* MENACING EYES with intense glow */}
+        <ellipse cx="20" cy="22" rx="8" ry="9" fill="#000"/>
+        <ellipse cx="36" cy="22" rx="8" ry="9" fill="#000"/>
         {/* Angry eyebrows */}
-        <rect x="12" y="14" width="10" height="3" fill="#15803d" transform="rotate(15 17 15)"/>
-        <rect x="26" y="14" width="10" height="3" fill="#15803d" transform="rotate(-15 31 15)"/>
-        {/* Pupils with glow */}
-        <circle cx="18" cy="21" r="4" fill="#dc2626" style={{ opacity: glowPulse }}/>
-        <circle cx="32" cy="21" r="4" fill="#dc2626" style={{ opacity: glowPulse }}/>
-        <circle cx="19" cy="20" r="1.5" fill="#fff"/>
-        <circle cx="33" cy="20" r="1.5" fill="#fff"/>
+        <rect x="12" y="12" width="16" height="5" fill="#15803d" transform="rotate(25 20 15)"/>
+        <rect x="28" y="12" width="16" height="5" fill="#15803d" transform="rotate(-25 36 15)"/>
+        {/* Glowing red pupils */}
+        <circle cx="21" cy="23" r="5" fill="#dc2626" style={{ opacity: glowPulse, filter: 'blur(1px)' }}/>
+        <circle cx="37" cy="23" r="5" fill="#dc2626" style={{ opacity: glowPulse, filter: 'blur(1px)' }}/>
+        <circle cx="22" cy="22" r="2" fill="#fff"/>
+        <circle cx="38" cy="22" r="2" fill="#fff"/>
         
-        {/* Angry mouth with teeth */}
-        <path d="M18,32 Q24,38 30,32" fill="#0f5132" stroke="#0a3d24" strokeWidth="1"/>
-        <polygon points="20,32 21,35 22,32" fill="#fff"/>
-        <polygon points="26,32 27,35 28,32" fill="#fff"/>
+        {/* Vicious mouth with dripping fangs */}
+        <path d="M18,36 Q28,46 38,36" fill="#052e16" stroke="#022c22" strokeWidth="2"/>
+        <polygon points="22,36 24,44 26,36" fill="#fff"/>
+        <polygon points="30,36 32,44 34,36" fill="#fff"/>
+        {/* Drool */}
+        <path d="M24,44 Q24,50 26,52" stroke="#86efac" strokeWidth="2" fill="none" opacity="0.7"/>
       </g>
     </svg>
   );
 
   const renderSkeleton = () => {
-    const legOffset = walkFrame % 2 === 0 ? 2 : -2;
+    const legOffset = walkFrame % 2 === 0 ? 3 : -3;
+    const armSwing = Math.sin(Date.now() / 150) * 15;
     return (
-      <svg width="48" height="56" viewBox="0 0 48 56">
-        {/* Skull */}
-        <rect x="14" y="2" width="20" height="16" fill="#e5e5e5" rx="3"/>
-        <rect x="16" y="4" width="16" height="12" fill="#f5f5f5"/>
+      <svg width="52" height="64" viewBox="0 0 52 64" style={{ filter: 'drop-shadow(0 0 6px rgba(239, 68, 68, 0.4))' }}>
+        {/* Dark aura */}
+        <ellipse cx="26" cy="32" rx="24" ry="30" fill="rgba(0,0,0,0.2)" style={{ opacity: threatPulse * 0.5 }}/>
         
-        {/* Eye sockets */}
-        <rect x="17" y="6" width="6" height="7" fill="#1a1a1a"/>
-        <rect x="25" y="6" width="6" height="7" fill="#1a1a1a"/>
-        {/* Glowing eyes */}
-        <rect x="18" y="7" width="4" height="4" fill="#ef4444"/>
-        <rect x="26" y="7" width="4" height="4" fill="#ef4444"/>
+        {/* Skull with cracks */}
+        <rect x="12" y="2" width="28" height="20" fill="#d4d4d4" rx="4"/>
+        <rect x="14" y="4" width="24" height="16" fill="#f5f5f5"/>
+        {/* Cracks */}
+        <path d="M20,4 L22,10 L18,14" stroke="#a3a3a3" strokeWidth="1" fill="none"/>
+        <path d="M34,6 L32,12" stroke="#a3a3a3" strokeWidth="1" fill="none"/>
+        
+        {/* Glowing eye sockets */}
+        <rect x="15" y="7" width="9" height="9" fill="#1a1a1a" rx="1"/>
+        <rect x="28" y="7" width="9" height="9" fill="#1a1a1a" rx="1"/>
+        {/* Burning eyes */}
+        <rect x="17" y="9" width="5" height="5" fill="#ef4444" style={{ opacity: glowPulse, filter: 'blur(1px)' }}/>
+        <rect x="30" y="9" width="5" height="5" fill="#ef4444" style={{ opacity: glowPulse, filter: 'blur(1px)' }}/>
+        <rect x="18" y="10" width="2" height="2" fill="#fbbf24"/>
+        <rect x="31" y="10" width="2" height="2" fill="#fbbf24"/>
         
         {/* Nose hole */}
-        <rect x="22" y="12" width="4" height="3" fill="#a3a3a3"/>
+        <polygon points="26,14 23,19 29,19" fill="#525252"/>
         
-        {/* Teeth */}
-        <rect x="18" y="15" width="12" height="4" fill="#1a1a1a"/>
-        <rect x="19" y="15" width="2" height="3" fill="#e5e5e5"/>
-        <rect x="22" y="15" width="2" height="3" fill="#e5e5e5"/>
-        <rect x="25" y="15" width="2" height="3" fill="#e5e5e5"/>
-        <rect x="28" y="15" width="2" height="3" fill="#e5e5e5"/>
+        {/* Teeth - more menacing */}
+        <rect x="16" y="18" width="20" height="6" fill="#1a1a1a"/>
+        <rect x="17" y="18" width="3" height="5" fill="#e5e5e5"/>
+        <rect x="21" y="18" width="3" height="5" fill="#e5e5e5"/>
+        <rect x="25" y="18" width="3" height="5" fill="#e5e5e5"/>
+        <rect x="29" y="18" width="3" height="5" fill="#e5e5e5"/>
+        <rect x="33" y="18" width="3" height="5" fill="#e5e5e5"/>
         
-        {/* Spine */}
-        <rect x="22" y="18" width="4" height="16" fill="#d4d4d4"/>
+        {/* Spine with glow */}
+        <rect x="23" y="22" width="6" height="20" fill="#d4d4d4"/>
+        <rect x="24" y="24" width="4" height="16" fill="#e5e5e5"/>
         
         {/* Ribs */}
-        <rect x="12" y="20" width="24" height="3" fill="#e5e5e5"/>
-        <rect x="14" y="25" width="20" height="3" fill="#e5e5e5"/>
-        <rect x="16" y="30" width="16" height="3" fill="#e5e5e5"/>
+        <rect x="10" y="24" width="32" height="4" fill="#d4d4d4" rx="2"/>
+        <rect x="12" y="30" width="28" height="4" fill="#d4d4d4" rx="2"/>
+        <rect x="14" y="36" width="24" height="4" fill="#d4d4d4" rx="2"/>
         
-        {/* Arms */}
-        <rect x="6" y="20" width="6" height="4" fill="#d4d4d4"/>
-        <rect x="4" y="24" width="4" height="12" fill="#a3a3a3"/>
-        <rect x="36" y="20" width="6" height="4" fill="#d4d4d4"/>
-        <rect x="40" y="24" width="4" height="12" fill="#a3a3a3"/>
+        {/* Arms with weapon swing */}
+        <g style={{ transform: `rotate(${armSwing}deg)`, transformOrigin: '8px 26px' }}>
+          <rect x="2" y="24" width="8" height="5" fill="#a3a3a3"/>
+          <rect x="0" y="29" width="6" height="16" fill="#d4d4d4"/>
+          {/* Bone hand */}
+          <rect x="-2" y="45" width="10" height="4" fill="#e5e5e5"/>
+        </g>
+        <g style={{ transform: `rotate(${-armSwing}deg)`, transformOrigin: '44px 26px' }}>
+          <rect x="42" y="24" width="8" height="5" fill="#a3a3a3"/>
+          <rect x="46" y="29" width="6" height="16" fill="#d4d4d4"/>
+          <rect x="44" y="45" width="10" height="4" fill="#e5e5e5"/>
+        </g>
         
         {/* Pelvis */}
-        <rect x="16" y="34" width="16" height="4" fill="#d4d4d4"/>
+        <rect x="14" y="40" width="24" height="6" fill="#d4d4d4" rx="2"/>
         
         {/* Legs with walk animation */}
         <g style={{ transform: `translateX(${legOffset}px)` }}>
-          <rect x="16" y="38" width="5" height="14" fill="#a3a3a3"/>
-          <rect x="14" y="50" width="8" height="4" fill="#d4d4d4"/>
+          <rect x="14" y="46" width="7" height="16" fill="#a3a3a3"/>
+          <rect x="12" y="60" width="10" height="4" fill="#d4d4d4"/>
         </g>
         <g style={{ transform: `translateX(${-legOffset}px)` }}>
-          <rect x="27" y="38" width="5" height="14" fill="#a3a3a3"/>
-          <rect x="26" y="50" width="8" height="4" fill="#d4d4d4"/>
+          <rect x="31" y="46" width="7" height="16" fill="#a3a3a3"/>
+          <rect x="30" y="60" width="10" height="4" fill="#d4d4d4"/>
         </g>
       </svg>
     );
@@ -561,46 +591,73 @@ export const PixelEnemy: React.FC<PixelEnemyProps> = ({
 
   return (
     <div
-      className="absolute"
+      className="absolute transition-transform"
       style={{
         left: x,
         top: y,
-        transform: `scaleX(${isFacingRight ? 1 : -1})`,
+        transform: `scaleX(${isFacingRight ? 1 : -1}) ${isAttacking ? 'scale(1.1)' : ''}`,
         transformOrigin: 'center bottom',
         imageRendering: 'pixelated',
       }}
     >
-      {/* Health bar */}
+      {/* Danger aura for attacking enemies */}
+      {isAttacking && (
+        <div 
+          className="absolute inset-0 -m-4 rounded-full animate-pulse"
+          style={{
+            background: 'radial-gradient(circle, rgba(239,68,68,0.3) 0%, transparent 70%)',
+            transform: 'scaleX(1.5) scaleY(1.2)',
+          }}
+        />
+      )}
+      
+      {/* Health bar with better styling */}
       <div 
-        className={`absolute -top-4 left-1/2 ${isBoss ? 'w-20' : 'w-12'} h-2 border-2 border-black overflow-hidden`}
+        className={`absolute -top-6 left-1/2 ${isBoss ? 'w-24' : 'w-14'} h-3 overflow-hidden`}
         style={{ 
           transform: `translateX(-50%) scaleX(${isFacingRight ? 1 : -1})`,
-          backgroundColor: '#333',
+          backgroundColor: '#1a1a1a',
+          border: '2px solid #000',
+          boxShadow: 'inset 1px 1px 0 rgba(0,0,0,0.5)',
         }}
       >
         <div 
           className="h-full"
           style={{ 
             width: `${healthPercentage}%`,
-            backgroundColor: '#ef4444',
+            background: 'linear-gradient(180deg, #f87171 0%, #dc2626 50%, #991b1b 100%)',
+            boxShadow: '0 0 4px rgba(239,68,68,0.6)',
             transition: 'width 0.1s',
           }}
         />
       </div>
       
-      {renderEnemy()}
-      
-      {/* Attack indicator */}
-      {isAttacking && (
+      {/* Enemy name for bosses */}
+      {isBoss && (
         <div 
-          className="absolute -top-8 left-1/2 font-pixel text-destructive"
+          className="absolute -top-10 left-1/2 font-pixel text-destructive text-xs whitespace-nowrap"
           style={{ 
             transform: `translateX(-50%) scaleX(${isFacingRight ? 1 : -1})`,
-            fontSize: '16px',
-            textShadow: '1px 1px 0 #000',
+            textShadow: '1px 1px 0 #000, 0 0 8px rgba(239,68,68,0.8)',
           }}
         >
-          !
+          BOSS
+        </div>
+      )}
+      
+      {renderEnemy()}
+      
+      {/* Attack indicator with animation */}
+      {isAttacking && (
+        <div 
+          className="absolute -top-12 left-1/2 font-pixel text-destructive animate-bounce"
+          style={{ 
+            transform: `translateX(-50%) scaleX(${isFacingRight ? 1 : -1})`,
+            fontSize: '20px',
+            textShadow: '0 0 10px rgba(239,68,68,0.8), 1px 1px 0 #000',
+          }}
+        >
+          ⚠
         </div>
       )}
     </div>

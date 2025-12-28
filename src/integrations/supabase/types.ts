@@ -82,7 +82,6 @@ export type Database = {
           max_health: number
           unlocked_levels: number[]
           updated_at: string
-          user_id: string
           username: string
         }
         Insert: {
@@ -92,13 +91,12 @@ export type Database = {
           energy?: number
           health?: number
           high_scores?: Json
-          id?: string
+          id: string
           level?: number
           max_energy?: number
           max_health?: number
           unlocked_levels?: number[]
           updated_at?: string
-          user_id: string
           username: string
         }
         Update: {
@@ -114,7 +112,6 @@ export type Database = {
           max_health?: number
           unlocked_levels?: number[]
           updated_at?: string
-          user_id?: string
           username?: string
         }
         Relationships: []

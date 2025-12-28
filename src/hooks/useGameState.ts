@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { GameState, Player } from '@/types/game';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { User, Session } from '@supabase/supabase-js';
 
 const DEFAULT_PLAYER: Player = {
   id: '',
@@ -29,19 +29,87 @@ const DEFAULT_GAME_STATE: GameState = {
 };
 
 export const useGameState = () => {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [player, setPlayer] = useState<Player>(DEFAULT_PLAYER);
   const [gameState, setGameState] = useState<GameState>(DEFAULT_GAME_STATE);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Listen to auth state changes
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      
+      if (session?.user) {
+        // Defer profile loading to avoid deadlock
+        setTimeout(() => {
+          loadProfile(session.user.id);
+        }, 0);
+      } else {
+        setPlayer(DEFAULT_PLAYER);
+        setIsLoading(false);
+      }
+    });
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      
+      if (session?.user) {
+        loadProfile(session.user.id);
+      } else {
+        setIsLoading(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const loadProfile = async (userId: string) => {
+    setIsLoading(true);
+    try {
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error loading profile:', error);
+        setIsLoading(false);
+        return;
+      }
+
+      if (profile) {
+        setPlayer({
+          id: profile.id,
+          username: profile.username,
+          level: profile.level,
+          coins: profile.coins,
+          health: profile.health,
+          maxHealth: profile.max_health,
+          energy: profile.energy,
+          maxEnergy: profile.max_energy,
+          unlockedLevels: profile.unlocked_levels || [1],
+          completedLevels: profile.completed_levels || [],
+          highScores: (profile.high_scores as Record<number, number>) || {},
+        });
+      }
+    } catch (err) {
+      console.error('Profile load error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const syncToDatabase = useCallback(async (updatedPlayer: Player) => {
-    if (!updatedPlayer.username) return;
+    if (!user) return;
     
     try {
       const { error } = await supabase
         .from('profiles')
-        .upsert({
-          user_id: updatedPlayer.id,
-          username: updatedPlayer.username,
+        .update({
           level: updatedPlayer.level,
           coins: updatedPlayer.coins,
           health: updatedPlayer.health,
@@ -51,7 +119,8 @@ export const useGameState = () => {
           unlocked_levels: updatedPlayer.unlockedLevels,
           completed_levels: updatedPlayer.completedLevels,
           high_scores: updatedPlayer.highScores,
-        }, { onConflict: 'user_id' });
+        })
+        .eq('id', user.id);
 
       if (error) {
         console.error('Error syncing to database:', error);
@@ -59,102 +128,19 @@ export const useGameState = () => {
     } catch (err) {
       console.error('Database sync error:', err);
     }
-  }, []);
+  }, [user]);
 
-  const login = useCallback(async (username: string) => {
-    setIsLoading(true);
-    try {
-      // Check if player exists in database
-      const { data: existingProfile, error: fetchError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('username', username)
-        .maybeSingle();
-
-      if (fetchError) {
-        console.error('Error fetching profile:', fetchError);
-      }
-
-      if (existingProfile) {
-        // Load from database
-        const loadedPlayer: Player = {
-          id: existingProfile.user_id,
-          username: existingProfile.username,
-          level: existingProfile.level,
-          coins: existingProfile.coins,
-          health: existingProfile.health,
-          maxHealth: existingProfile.max_health,
-          energy: existingProfile.energy,
-          maxEnergy: existingProfile.max_energy,
-          unlockedLevels: existingProfile.unlocked_levels || [1],
-          completedLevels: existingProfile.completed_levels || [],
-          highScores: (existingProfile.high_scores as Record<number, number>) || {},
-        };
-        setPlayer(loadedPlayer);
-        toast.success(`Welcome back, ${username}!`);
-      } else {
-        // Create new player
-        const newPlayer: Player = {
-          ...DEFAULT_PLAYER,
-          id: crypto.randomUUID(),
-          username,
-        };
-        
-        // Save to database
-        const { error: insertError } = await supabase
-          .from('profiles')
-          .insert({
-            user_id: newPlayer.id,
-            username: newPlayer.username,
-            level: newPlayer.level,
-            coins: newPlayer.coins,
-            health: newPlayer.health,
-            max_health: newPlayer.maxHealth,
-            energy: newPlayer.energy,
-            max_energy: newPlayer.maxEnergy,
-            unlocked_levels: newPlayer.unlockedLevels,
-            completed_levels: newPlayer.completedLevels,
-            high_scores: newPlayer.highScores,
-          });
-
-        if (insertError) {
-          console.error('Error creating profile:', insertError);
-        }
-        
-        setPlayer(newPlayer);
-        toast.success(`Welcome, ${username}! Your adventure begins!`);
-      }
-    } catch (err) {
-      console.error('Login error:', err);
-      // Fallback to local storage
-      const savedPlayer = localStorage.getItem(`player_${username}`);
-      if (savedPlayer) {
-        setPlayer(JSON.parse(savedPlayer));
-      } else {
-        const newPlayer: Player = {
-          ...DEFAULT_PLAYER,
-          id: crypto.randomUUID(),
-          username,
-        };
-        setPlayer(newPlayer);
-        localStorage.setItem(`player_${username}`, JSON.stringify(newPlayer));
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
     setPlayer(DEFAULT_PLAYER);
     setGameState(DEFAULT_GAME_STATE);
   }, []);
 
   const saveProgress = useCallback(async () => {
-    if (player.username) {
-      localStorage.setItem(`player_${player.username}`, JSON.stringify(player));
+    if (user) {
       await syncToDatabase(player);
     }
-  }, [player, syncToDatabase]);
+  }, [player, syncToDatabase, user]);
 
   const unlockLevel = useCallback((levelId: number) => {
     setPlayer(prev => {
@@ -163,7 +149,6 @@ export const useGameState = () => {
         ...prev,
         unlockedLevels: [...prev.unlockedLevels, levelId],
       };
-      localStorage.setItem(`player_${prev.username}`, JSON.stringify(updated));
       syncToDatabase(updated);
       return updated;
     });
@@ -185,7 +170,6 @@ export const useGameState = () => {
       if (!updated.unlockedLevels.includes(levelId + 1) && levelId < 30) {
         updated.unlockedLevels = [...updated.unlockedLevels, levelId + 1];
       }
-      localStorage.setItem(`player_${prev.username}`, JSON.stringify(updated));
       syncToDatabase(updated);
       return updated;
     });
@@ -194,7 +178,6 @@ export const useGameState = () => {
   const addCoins = useCallback((amount: number) => {
     setPlayer(prev => {
       const updated = { ...prev, coins: prev.coins + amount };
-      localStorage.setItem(`player_${prev.username}`, JSON.stringify(updated));
       syncToDatabase(updated);
       return updated;
     });
@@ -239,9 +222,10 @@ export const useGameState = () => {
   }, []);
 
   return {
+    user,
+    session,
     player,
     gameState,
-    login,
     logout,
     saveProgress,
     unlockLevel,
@@ -253,7 +237,7 @@ export const useGameState = () => {
     updateScore,
     collectCoin,
     defeatEnemy,
-    isLoggedIn: !!player.username,
+    isLoggedIn: !!user && !!player.username,
     isLoading,
   };
 };

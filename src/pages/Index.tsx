@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useGameState } from '@/hooks/useGameState';
-import { LoginScreen } from '@/components/screens/LoginScreen';
 import { MainMenu } from '@/components/screens/MainMenu';
 import { LevelSelect } from '@/components/screens/LevelSelect';
 import { GameCanvas } from '@/components/game/GameCanvas';
@@ -8,37 +8,41 @@ import { MultiplayerLobby } from '@/components/screens/MultiplayerLobby';
 import { MultiplayerBattle } from '@/components/game/MultiplayerBattle';
 import { toast } from 'sonner';
 
-type Screen = 'login' | 'menu' | 'levelSelect' | 'game' | 'multiplayer' | 'battle';
+type Screen = 'menu' | 'levelSelect' | 'game' | 'multiplayer' | 'battle';
 
 const Index = () => {
-  const [currentScreen, setCurrentScreen] = useState<Screen>('login');
+  const [currentScreen, setCurrentScreen] = useState<Screen>('menu');
   const [selectedLevel, setSelectedLevel] = useState<number | null>(null);
   const [battleRoomId, setBattleRoomId] = useState<string | null>(null);
   const [isHostPlayer, setIsHostPlayer] = useState(false);
-  const [gameKey, setGameKey] = useState(0); // Key to force remount GameCanvas
+  const [gameKey, setGameKey] = useState(0);
+  const navigate = useNavigate();
   
   const {
+    user,
     player,
-    login,
     logout,
     completeLevel,
     addCoins,
     isLoggedIn,
+    isLoading,
   } = useGameState();
 
-  const handleLogin = (username: string) => {
-    login(username);
-    setCurrentScreen('menu');
-  };
+  // Redirect to auth if not logged in
+  useEffect(() => {
+    if (!isLoading && !user) {
+      navigate('/auth');
+    }
+  }, [user, isLoading, navigate]);
 
-  const handleLogout = () => {
-    logout();
-    setCurrentScreen('login');
+  const handleLogout = async () => {
+    await logout();
+    navigate('/auth');
   };
 
   const handleSelectLevel = (levelId: number) => {
     setSelectedLevel(levelId);
-    setGameKey(prev => prev + 1); // Force new game instance
+    setGameKey(prev => prev + 1);
     setCurrentScreen('game');
   };
 
@@ -53,7 +57,7 @@ const Index = () => {
     if (selectedLevel && selectedLevel < 30) {
       const nextLevel = selectedLevel + 1;
       setSelectedLevel(nextLevel);
-      setGameKey(prev => prev + 1); // Force remount with new level
+      setGameKey(prev => prev + 1);
     }
   };
 
@@ -86,13 +90,24 @@ const Index = () => {
     setCurrentScreen('multiplayer');
   };
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center animate-pulse">
+          <div className="font-pixel text-2xl text-primary mb-4">LOADING...</div>
+          <div className="font-retro text-muted-foreground">Preparing your adventure</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isLoggedIn) {
+    return null;
+  }
+
   return (
     <div className="min-h-screen bg-background">
-      {currentScreen === 'login' && (
-        <LoginScreen onLogin={handleLogin} />
-      )}
-      
-      {currentScreen === 'menu' && isLoggedIn && (
+      {currentScreen === 'menu' && (
         <MainMenu
           player={player}
           onSoloMode={() => setCurrentScreen('levelSelect')}
@@ -101,7 +116,7 @@ const Index = () => {
         />
       )}
       
-      {currentScreen === 'levelSelect' && isLoggedIn && (
+      {currentScreen === 'levelSelect' && (
         <LevelSelect
           player={player}
           onSelectLevel={handleSelectLevel}
@@ -119,7 +134,7 @@ const Index = () => {
         />
       )}
 
-      {currentScreen === 'multiplayer' && isLoggedIn && (
+      {currentScreen === 'multiplayer' && (
         <MultiplayerLobby
           player={player}
           onStartBattle={handleStartBattle}
@@ -127,7 +142,7 @@ const Index = () => {
         />
       )}
 
-      {currentScreen === 'battle' && battleRoomId && isLoggedIn && (
+      {currentScreen === 'battle' && battleRoomId && (
         <MultiplayerBattle
           roomId={battleRoomId}
           player={player}
