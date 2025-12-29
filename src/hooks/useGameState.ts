@@ -15,6 +15,13 @@ const DEFAULT_PLAYER: Player = {
   unlockedLevels: [1],
   completedLevels: [],
   highScores: {},
+  attackPower: 10,
+  defense: 5,
+  comboMultiplier: 1.0,
+  specialMeter: 0,
+  maxSpecialMeter: 100,
+  ownedItems: [],
+  equippedItems: [],
 };
 
 const DEFAULT_GAME_STATE: GameState = {
@@ -26,6 +33,9 @@ const DEFAULT_GAME_STATE: GameState = {
   lives: 3,
   coinsCollected: 0,
   enemiesDefeated: 0,
+  gameMode: 'story',
+  waveNumber: 0,
+  survivalTime: 0,
 };
 
 export const useGameState = () => {
@@ -94,6 +104,13 @@ export const useGameState = () => {
           unlockedLevels: profile.unlocked_levels || [1],
           completedLevels: profile.completed_levels || [],
           highScores: (profile.high_scores as Record<number, number>) || {},
+          attackPower: DEFAULT_PLAYER.attackPower,
+          defense: DEFAULT_PLAYER.defense,
+          comboMultiplier: DEFAULT_PLAYER.comboMultiplier,
+          specialMeter: DEFAULT_PLAYER.specialMeter,
+          maxSpecialMeter: DEFAULT_PLAYER.maxSpecialMeter,
+          ownedItems: DEFAULT_PLAYER.ownedItems,
+          equippedItems: DEFAULT_PLAYER.equippedItems,
         });
       }
     } catch (err) {
