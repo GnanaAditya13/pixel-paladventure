@@ -158,6 +158,8 @@ export const useProceduralLevel = (world: number, difficulty: number, isBossLeve
         patrolEnd: startX + CHUNK_WIDTH - 100,
         detectionRange: 400,
         attackRange: 150,
+        isStunned: false,
+        stunTimer: 0,
       });
     } else {
       // Spawn regular enemies on platforms
@@ -193,6 +195,8 @@ export const useProceduralLevel = (world: number, difficulty: number, isBossLeve
           patrolEnd: platform.x + platform.width - 48,
           detectionRange: 180 + difficulty * 20,
           attackRange: 80 + difficulty * 10,
+          isStunned: false,
+          stunTimer: 0,
         });
       }
     }

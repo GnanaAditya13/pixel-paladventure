@@ -7,6 +7,8 @@ const DEFAULT_INPUT: GameInput = {
   jump: false,
   attack: false,
   shoot: false,
+  heavyAttack: false,
+  special: false,
 };
 
 export const useGameInput = () => {
@@ -14,6 +16,8 @@ export const useGameInput = () => {
   const [jumpPressed, setJumpPressed] = useState(false);
   const [attackPressed, setAttackPressed] = useState(false);
   const [shootPressed, setShootPressed] = useState(false);
+  const [heavyPressed, setHeavyPressed] = useState(false);
+  const [specialPressed, setSpecialPressed] = useState(false);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     switch (e.code) {
@@ -48,8 +52,22 @@ export const useGameInput = () => {
           setShootPressed(true);
         }
         break;
+      case 'KeyH':
+      case 'KeyC':
+        if (!heavyPressed) {
+          setInput(prev => ({ ...prev, heavyAttack: true }));
+          setHeavyPressed(true);
+        }
+        break;
+      case 'KeyE':
+      case 'KeyV':
+        if (!specialPressed) {
+          setInput(prev => ({ ...prev, special: true }));
+          setSpecialPressed(true);
+        }
+        break;
     }
-  }, [jumpPressed, attackPressed, shootPressed]);
+  }, [jumpPressed, attackPressed, shootPressed, heavyPressed, specialPressed]);
 
   const handleKeyUp = useCallback((e: KeyboardEvent) => {
     switch (e.code) {
@@ -77,6 +95,16 @@ export const useGameInput = () => {
         setInput(prev => ({ ...prev, shoot: false }));
         setShootPressed(false);
         break;
+      case 'KeyH':
+      case 'KeyC':
+        setInput(prev => ({ ...prev, heavyAttack: false }));
+        setHeavyPressed(false);
+        break;
+      case 'KeyE':
+      case 'KeyV':
+        setInput(prev => ({ ...prev, special: false }));
+        setSpecialPressed(false);
+        break;
     }
   }, []);
 
@@ -94,6 +122,8 @@ export const useGameInput = () => {
     setJumpPressed(false);
     setAttackPressed(false);
     setShootPressed(false);
+    setHeavyPressed(false);
+    setSpecialPressed(false);
   }, []);
 
   return { input, resetInput };

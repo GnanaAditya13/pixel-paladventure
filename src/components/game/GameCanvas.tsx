@@ -86,6 +86,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     shootCooldown: 0,
     ammo: 10,
     maxAmmo: 10,
+    combo: {
+      currentCombo: [],
+      comboCount: 0,
+      comboTimer: 0,
+      lastAttackTime: 0,
+      specialReady: false,
+      specialMeter: 0,
+      maxSpecialMeter: 100,
+      damageMultiplier: 1.0,
+    },
+    isPerformingSpecial: false,
+    currentAttack: null,
+    attackPower: 10,
+    defense: 5,
   });
 
   const dogRef = useRef<DogCompanion>({

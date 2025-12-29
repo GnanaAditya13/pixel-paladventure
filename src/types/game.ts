@@ -10,6 +10,14 @@ export interface Player {
   unlockedLevels: number[];
   completedLevels: number[];
   highScores: Record<number, number>;
+  // Shop upgrades
+  attackPower: number;
+  defense: number;
+  comboMultiplier: number;
+  specialMeter: number;
+  maxSpecialMeter: number;
+  ownedItems: string[];
+  equippedItems: string[];
 }
 
 export interface GameState {
@@ -21,7 +29,12 @@ export interface GameState {
   lives: number;
   coinsCollected: number;
   enemiesDefeated: number;
+  gameMode: GameMode;
+  waveNumber: number;
+  survivalTime: number;
 }
+
+export type GameMode = 'story' | 'survival' | 'scoreAttack' | 'multiplayer';
 
 export interface Position {
   x: number;
@@ -48,6 +61,29 @@ export interface Character {
   maxHealth: number;
 }
 
+// Combo system
+export interface ComboState {
+  currentCombo: ComboMove[];
+  comboCount: number;
+  comboTimer: number;
+  lastAttackTime: number;
+  specialReady: boolean;
+  specialMeter: number;
+  maxSpecialMeter: number;
+  damageMultiplier: number;
+}
+
+export type ComboMove = 'light' | 'heavy' | 'jump' | 'special' | 'uppercut' | 'sweep';
+
+export interface ComboDefinition {
+  id: string;
+  name: string;
+  sequence: ComboMove[];
+  damage: number;
+  effect: 'knockback' | 'stun' | 'burn' | 'freeze' | 'none';
+  animation: string;
+}
+
 export interface PlayerCharacter extends Character {
   canDoubleJump: boolean;
   hasDoubleJumped: boolean;
@@ -55,6 +91,11 @@ export interface PlayerCharacter extends Character {
   shootCooldown: number;
   ammo: number;
   maxAmmo: number;
+  combo: ComboState;
+  isPerformingSpecial: boolean;
+  currentAttack: ComboMove | null;
+  attackPower: number;
+  defense: number;
 }
 
 export interface DogCompanion extends Character {
@@ -81,6 +122,8 @@ export interface Enemy {
   patrolEnd: number;
   detectionRange: number;
   attackRange: number;
+  isStunned: boolean;
+  stunTimer: number;
 }
 
 export type EnemyType = 
@@ -130,13 +173,15 @@ export interface Level {
   description: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
   platforms: Platform[];
-  enemies: Omit<Enemy, 'id' | 'velocity' | 'isAlive'>[];
+  enemies: Omit<Enemy, 'id' | 'velocity' | 'isAlive' | 'isStunned' | 'stunTimer'>[];
   coins: Omit<Coin, 'id' | 'isCollected'>[];
   startPosition: Position;
   endPosition: Position;
   background: string;
   requiredCoins: number;
   timeLimit?: number;
+  hasArena?: boolean;
+  hasSecret?: boolean;
 }
 
 export interface World {
@@ -166,4 +211,32 @@ export interface GameInput {
   jump: boolean;
   attack: boolean;
   shoot: boolean;
+  heavyAttack: boolean;
+  special: boolean;
+}
+
+// Shop system
+export interface ShopItem {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  type: 'weapon' | 'armor' | 'consumable' | 'upgrade' | 'special';
+  effect: ItemEffect;
+  icon: string;
+  maxQuantity?: number;
+}
+
+export interface ItemEffect {
+  stat?: 'health' | 'maxHealth' | 'attackPower' | 'defense' | 'speed' | 'comboMultiplier';
+  value?: number;
+  duration?: number;
+  specialAbility?: string;
+}
+
+export interface SurvivalWave {
+  waveNumber: number;
+  enemies: { type: EnemyType; count: number }[];
+  spawnInterval: number;
+  bonusCoins: number;
 }
